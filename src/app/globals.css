@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  input, select, button { font: inherit; }
+  /* prevent iOS zoom on focus */
+  input[type="text"], input[type="tel"], input[type="email"] { font-size: 16px; }
+}
