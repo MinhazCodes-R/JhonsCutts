@@ -147,6 +147,15 @@ export default async function ManagePage({
           </Link>
         </div>
       )}
+
+      <div className="mt-6 text-center">
+        <Link
+          href="/my-bookings"
+          className="text-xs text-neutral-500 underline-offset-4 hover:text-neutral-300 hover:underline"
+        >
+          See all my bookings
+        </Link>
+      </div>
     </main>
   );
 }

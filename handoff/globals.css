@@ -1,0 +1,143 @@
+/* ============================================================
+   John's Cutts — Design tokens
+   Drop this into src/app/globals.css (replacing the existing file).
+   Then use the Tailwind classes from tailwind.config.ts (provided
+   separately) OR raw CSS vars like `bg-[var(--card)]`.
+   ============================================================ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --- Type ---------------------------------------------------- */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+/* --- Sunset (default — warm cream + tangerine/teal) ---------- */
+[data-theme="sunset"], :root:not([data-theme]) {
+  --bg:            #fff4ea;
+  --card:          #ffffff;
+  --secondary-bg: #fce7d3;
+  --muted:        #f5d9bf;
+  --input-bg:     #ffffff;
+
+  --fg:            #1c1408;
+  --fg-muted:      #7a604a;
+  --fg-on-primary: #fff4ea;
+
+  --border: #f0d6b8;
+  --ring:   #d9a16b;
+
+  --accent:    #ff6b3d;
+  --accent-2:  #14b8a6;
+  --accent-on: #ffffff;
+
+  --destructive: #c0392b;
+  --success:     #15803d;
+}
+
+/* --- Ocean (matching dark) ----------------------------------- */
+[data-theme="ocean"] {
+  --bg:           #0a1228;
+  --card:         #0f1932;
+  --secondary-bg: #17234a;
+  --muted:        #1f2d5c;
+  --input-bg:     #17234a;
+
+  --fg:            #eef2ff;
+  --fg-muted:      #8e9ec9;
+  --fg-on-primary: #0a1228;
+
+  --border: #1f2d5c;
+  --ring:   #3b4d8a;
+
+  --accent:    #22d3ee;
+  --accent-2:  #f472b6;
+  --accent-on: #051028;
+
+  --destructive: #fb7185;
+  --success:     #34d399;
+}
+
+/* --- Midnight (pure black fallback) -------------------------- */
+[data-theme="midnight"] {
+  --bg:#000;     --card:#0a0a0a; --secondary-bg:#1a1a1a; --muted:#262626;
+  --input-bg:#1a1a1a;
+  --fg:#fff;     --fg-muted:#a3a3a3; --fg-on-primary:#000;
+  --border:#262626; --ring:#404040;
+  --accent:#ff6b3d; --accent-2:#14b8a6; --accent-on:#fff;
+  --destructive:#ef4444; --success:#22c55e;
+}
+
+/* --- Body ---------------------------------------------------- */
+* { box-sizing: border-box; }
+html, body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- Helpers used by components ------------------------------ */
+.pulse-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 70%, transparent);
+  animation: pulse-dot 1.8s infinite ease-out;
+}
+@keyframes pulse-dot {
+  0%   { box-shadow: 0 0 0 0   color-mix(in oklab, var(--accent) 70%, transparent); }
+  60%  { box-shadow: 0 0 0 8px color-mix(in oklab, var(--accent) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0   color-mix(in oklab, var(--accent) 0%, transparent); }
+}
+
+.aurora {
+  position: absolute; inset: 0;
+  overflow: hidden; pointer-events: none; z-index: 0;
+}
+.aurora::before, .aurora::after {
+  content: ""; position: absolute;
+  width: 80%; aspect-ratio: 1; border-radius: 50%;
+  filter: blur(48px); opacity: 0.55;
+}
+.aurora::before {
+  left: -20%; top: -10%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--accent) 60%, transparent), transparent 70%);
+  animation: aurora-drift 18s ease-in-out infinite alternate;
+}
+.aurora::after {
+  right: -25%; bottom: -15%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--accent-2) 55%, transparent), transparent 70%);
+  animation: aurora-drift-2 22s ease-in-out infinite alternate;
+}
+[data-theme="ocean"] .aurora::before,
+[data-theme="ocean"] .aurora::after,
+[data-theme="midnight"] .aurora::before,
+[data-theme="midnight"] .aurora::after { opacity: 0.32; }
+@keyframes aurora-drift   { 0%{transform:translate(0,0) scale(1)}    50%{transform:translate(8%,4%) scale(1.12)}    100%{transform:translate(-4%,8%) scale(0.95)} }
+@keyframes aurora-drift-2 { 0%{transform:translate(0,0) scale(1.05)} 50%{transform:translate(-6%,-3%) scale(0.92)}  100%{transform:translate(5%,-7%) scale(1.15)} }
+
+/* The page content needs to sit ABOVE the aurora */
+.aurora ~ * { position: relative; z-index: 1; }
+
+/* --- Gradient primary button -------------------------------- */
+.btn-primary {
+  background: linear-gradient(135deg,
+    var(--accent) 0%,
+    color-mix(in oklab, var(--accent) 78%, var(--accent-2) 22%) 60%,
+    var(--accent-2) 130%);
+  background-size: 180% 180%;
+  background-position: 0% 50%;
+  color: var(--accent-on);
+  transition: background-position 600ms ease, transform 120ms;
+  box-shadow:
+    0 8px 24px -10px color-mix(in oklab, var(--accent) 60%, transparent),
+    0 2px 8px -4px color-mix(in oklab, var(--accent-2) 50%, transparent);
+}
+.btn-primary:hover:not(:disabled) { background-position: 100% 50%; }
+.btn-primary:active:not(:disabled) { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }

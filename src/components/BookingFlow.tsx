@@ -1,208 +1,215 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { createBookingAndCheckout } from "@/app/actions/book";
 import type { Service } from "@/db/schema";
-import WeekCalendar from "@/components/WeekCalendar";
+import SlotPicker, { type SelectedSlot } from "@/components/SlotPicker";
 
-export default function BookingFlow({ services }: { services: Service[] }) {
+export default function BookingFlow({
+  services,
+  initialSlot,
+}: {
+  services: Service[];
+  initialSlot?: SelectedSlot | null;
+}) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
-  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [service, setService] = useState<Service | null>(services[0] ?? null);
+  const [slot, setSlot] = useState<SelectedSlot | null>(initialSlot ?? null);
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
+  const [pending, startTransition] = useTransition();
+  const [err, setErr] = useState<string | null>(null);
 
-  const service = services.find((s) => s.id === serviceId);
+  const canContinue = !!service && !!slot;
+  const canPay =
+    canContinue &&
+    name.trim().length > 0 &&
+    /@/.test(email) &&
+    phone.replace(/\D/g, "").length >= 7;
 
-  function submitBooking() {
-    if (!selectedSlot || !service) return;
-    setError(null);
-    startTransition(async () => {
-      try {
-        await createBookingAndCheckout({
-          serviceId: service.id,
-          startIso: selectedSlot,
-          clientName: name,
-          clientPhone: phone,
-          clientEmail: email,
-        });
-      } catch (e: any) {
-        if (e?.digest?.startsWith?.("NEXT_REDIRECT")) throw e;
-        setError(e?.message ?? "Something went wrong");
-      }
-    });
-  }
+  return (
+    <div className="relative min-h-screen overflow-hidden">
+      <div className="aurora" />
 
-  if (step === 1) {
-    return (
-      <div className="space-y-4">
-        <section>
-          <h2 className="mb-2 text-xs uppercase tracking-wider text-neutral-500">Service</h2>
-          <div className="grid grid-cols-3 gap-2">
-            {services.map((s) => {
-              const selected = s.id === serviceId;
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => {
-                    setServiceId(s.id);
-                    setSelectedSlot(null);
-                  }}
-                  className={`rounded-lg border px-2 py-2 text-left transition ${
-                    selected
-                      ? "border-[#8ab4f8] bg-[#8ab4f8]/10"
-                      : "border-neutral-800 bg-neutral-950 active:bg-neutral-900"
-                  }`}
-                >
-                  <div className="text-xs font-medium">{s.name}</div>
-                  <div className="mt-0.5 text-[10px] text-neutral-400">
-                    {s.durationMin} min · ${(s.priceCents / 100).toFixed(0)}
-                  </div>
-                </button>
-              );
-            })}
+      <div className="mx-auto max-w-md px-5 pt-12 pb-40">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex flex-1 items-center gap-1.5">
+            {[1, 2].map((i) => (
+              <div
+                key={i}
+                className={`h-[3px] flex-1 rounded-sm transition-colors ${
+                  i <= step ? "bg-accent" : "bg-border"
+                }`}
+              />
+            ))}
           </div>
-        </section>
+          <Link
+            href="/my-bookings"
+            className="shrink-0 text-xs text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+          >
+            My bookings
+          </Link>
+        </div>
 
-        {serviceId && (
-          <WeekCalendar
-            serviceId={serviceId}
-            selectedIso={selectedSlot}
-            onSelect={setSelectedSlot}
-          />
+        <h1 className="text-3xl font-medium tracking-tight">
+          {step === 1 ? "Pick a service" : "Confirm & pay"}
+        </h1>
+
+        {step === 1 && (
+          <>
+            <div className="mt-5 flex flex-col gap-2">
+              {services.map((s) => {
+                const on = service?.id === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      setService(s);
+                      setSlot(null);
+                    }}
+                    className={`rounded-xl px-4 py-4 text-left transition-all active:scale-[0.98] ${
+                      on
+                        ? "border-2 border-accent bg-[color-mix(in_oklab,var(--accent)_22%,var(--card))] shadow-[0_4px_12px_-4px_color-mix(in_oklab,var(--accent)_45%,transparent)]"
+                        : "border-2 border-border bg-card hover:bg-secondary-bg"
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div className="font-medium">{s.name}</div>
+                      <div
+                        className={`text-lg font-medium tabular-nums ${
+                          on ? "text-accent" : ""
+                        }`}
+                      >
+                        ${(s.priceCents / 100).toFixed(0)}
+                      </div>
+                    </div>
+                    <div className="mt-1 text-xs text-fg-muted">{s.durationMin} min</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {service && (
+              <SlotPicker
+                serviceId={service.id}
+                selected={slot}
+                onSelect={setSlot}
+              />
+            )}
+
+            <button
+              disabled={!canContinue}
+              onClick={() => setStep(2)}
+              className="btn-primary mt-8 w-full rounded-xl py-4 text-base font-medium"
+            >
+              Continue
+            </button>
+          </>
         )}
 
-        <div className="fixed inset-x-0 bottom-0 border-t border-neutral-900 bg-neutral-950/95 p-4 backdrop-blur">
-          <div className="mx-auto max-w-3xl">
+        {step === 2 && service && slot && (
+          <>
+            <div className="mt-5 flex items-center gap-3 rounded-xl border border-[color-mix(in_oklab,var(--accent)_30%,var(--border))] bg-[color-mix(in_oklab,var(--accent)_10%,var(--card))] px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium">{service.name}</div>
+                <div className="mt-0.5 text-xs text-fg-muted">{slot.label}</div>
+              </div>
+              <div className="text-base font-medium tabular-nums">
+                ${(service.priceCents / 100).toFixed(0)}
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col gap-3">
+              <Field label="Full name" value={name} onChange={setName} placeholder="Jordan Smith" />
+              <Field
+                label="Email"
+                value={email}
+                onChange={setEmail}
+                placeholder="you@email.com"
+                type="email"
+              />
+              <Field
+                label="Phone"
+                value={phone}
+                onChange={setPhone}
+                placeholder="+1 555 123 4567"
+                type="tel"
+              />
+            </div>
+
+            {err && <p className="mt-3 text-sm text-destructive">{err}</p>}
+
             <button
-              disabled={!selectedSlot}
-              onClick={() => setStep(2)}
-              className="w-full rounded-lg bg-[#8ab4f8] py-4 text-sm font-medium text-black transition disabled:opacity-40"
+              disabled={!canPay || pending}
+              onClick={() => {
+                setErr(null);
+                // Remember this email so /my-bookings can auto-load it.
+                // Key must match src/components/MyBookingsClient.tsx.
+                try {
+                  localStorage.setItem("barber-app:booking-email", email.trim().toLowerCase());
+                } catch {
+                  /* localStorage unavailable (e.g. private mode); non-fatal */
+                }
+                startTransition(async () => {
+                  try {
+                    await createBookingAndCheckout({
+                      serviceId: service.id,
+                      startIso: slot.startIso,
+                      clientName: name,
+                      clientEmail: email,
+                      clientPhone: phone,
+                    });
+                  } catch (e: any) {
+                    if (e?.digest?.startsWith?.("NEXT_REDIRECT")) throw e;
+                    setErr(e?.message ?? "Something went wrong");
+                  }
+                });
+              }}
+              className="btn-primary mt-6 w-full rounded-xl py-4 text-base font-medium"
             >
-              {selectedSlot && service
-                ? `Continue · $${(service.priceCents / 100).toFixed(0)}`
-                : "Select a time to continue"}
+              {pending ? "Processing…" : `Pay $${(service.priceCents / 100).toFixed(0)} & book`}
             </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
-  const slotLabel = selectedSlot
-    ? new Date(selectedSlot).toLocaleString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : "";
-
-  return (
-    <div className="space-y-4">
-      <button
-        onClick={() => setStep(1)}
-        className="text-sm text-neutral-400 active:text-neutral-200"
-      >
-        ← Back
-      </button>
-
-      <EventCard
-        title={service?.name ?? ""}
-        subtitle={slotLabel}
-        meta={service ? `${service.durationMin} min · $${(service.priceCents / 100).toFixed(0)}` : ""}
-      />
-
-      <div className="space-y-3">
-        <Field label="Your name">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="name"
-            className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-3 text-base outline-none focus:border-[#8ab4f8]"
-          />
-        </Field>
-        <Field label="Phone">
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            type="tel"
-            autoComplete="tel"
-            inputMode="tel"
-            className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-3 text-base outline-none focus:border-[#8ab4f8]"
-          />
-        </Field>
-        <Field label="Email (for receipt)">
-          <input
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-3 text-base outline-none focus:border-[#8ab4f8]"
-          />
-        </Field>
-      </div>
-
-      {error && (
-        <div className="rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">
-          {error}
-        </div>
-      )}
-
-      <div className="fixed inset-x-0 bottom-0 border-t border-neutral-900 bg-neutral-950/95 p-4 backdrop-blur">
-        <div className="mx-auto max-w-3xl">
-          <button
-            disabled={isPending || !name || !phone || !email}
-            onClick={submitBooking}
-            className="w-full rounded-lg bg-[#8ab4f8] py-4 text-sm font-medium text-black transition disabled:opacity-40"
-          >
-            {isPending
-              ? "Redirecting to payment…"
-              : service
-                ? `Pay $${(service.priceCents / 100).toFixed(0)} & book`
-                : "Continue"}
-          </button>
-          <p className="mt-2 text-center text-[11px] text-neutral-500">
-            Secured by Stripe · No charge until you confirm
-          </p>
-        </div>
+            <button
+              onClick={() => setStep(1)}
+              className="mt-2 w-full py-3 text-sm text-fg-muted hover:text-fg"
+            >
+              Back
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs text-neutral-400">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function EventCard({
-  title,
-  subtitle,
-  meta,
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
 }: {
-  title: string;
-  subtitle: string;
-  meta: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  type?: string;
 }) {
   return (
-    <div className="flex overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
-      <div className="w-1 bg-[#8ab4f8]" />
-      <div className="flex-1 p-3">
-        <div className="text-xs uppercase tracking-wider text-neutral-500">Booking</div>
-        <div className="mt-1 text-base font-medium text-neutral-100">{title}</div>
-        <div className="mt-1 text-sm text-neutral-300">{subtitle}</div>
-        {meta && <div className="mt-1 text-xs text-neutral-500">{meta}</div>}
-      </div>
-    </div>
+    <label className="flex flex-col gap-1.5">
+      <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-fg-muted">
+        {label}
+      </span>
+      <input
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="rounded-xl border border-border bg-input-bg px-4 py-3.5 text-base outline-none transition-colors focus:border-accent"
+      />
+    </label>
   );
 }

@@ -36,10 +36,16 @@ export default async function SuccessPage({
           Change or cancel
         </Link>
       )}
-      <div className="mt-3">
+      <div className="mt-3 flex justify-center gap-2">
+        <Link
+          href="/my-bookings"
+          className="inline-block rounded-lg border-2 border-border bg-card px-4 py-2 text-sm transition-all hover:bg-secondary-bg active:scale-95"
+        >
+          My bookings
+        </Link>
         <Link
           href="/"
-          className="inline-block rounded-lg border border-neutral-800 px-4 py-2 text-sm"
+          className="inline-block rounded-lg border-2 border-border bg-card px-4 py-2 text-sm transition-all hover:bg-secondary-bg active:scale-95"
         >
           Book another
         </Link>
